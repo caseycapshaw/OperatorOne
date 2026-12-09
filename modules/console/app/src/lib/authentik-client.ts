@@ -305,3 +305,40 @@ export async function createAllProviders(
     },
   };
 }
+
+/**
+ * Identifier Authentik's system bootstrap blueprint gives the token it
+ * creates from AUTHENTIK_BOOTSTRAP_TOKEN (blueprints/system/bootstrap.yaml).
+ */
+const BOOTSTRAP_TOKEN_IDENTIFIER = "authentik-bootstrap-token";
+
+/**
+ * Revoke the bootstrap API token once setup no longer needs it.
+ *
+ * The bootstrap token is a non-expiring akadmin (superuser) API token.
+ * After the wizard finishes, nothing in the console uses it (sign-in goes
+ * through the OAuth2 providers created during setup), so it is deleted.
+ * Authentik only re-applies the bootstrap blueprint when the blueprint file
+ * itself changes, so the token stays deleted across restarts.
+ *
+ * Returns true if the token is gone afterwards (deleted now or already absent).
+ */
+export async function revokeBootstrapToken(token: string): Promise<boolean> {
+  const res = await fetch(
+    `${AUTHENTIK_API_URL}/api/v3/core/tokens/${BOOTSTRAP_TOKEN_IDENTIFIER}/`,
+    {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+  if (!res.ok && res.status !== 404) {
+    console.error(`Bootstrap token revocation failed: ${res.status}`);
+    return false;
+  }
+
+  // Confirm the token no longer authenticates.
+  const check = await fetch(`${AUTHENTIK_API_URL}/api/v3/core/users/me/`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return check.status === 401 || check.status === 403;
+}

@@ -24,9 +24,13 @@ services:
       - "--accesslog.filepath=/var/log/traefik/access.log"
       - "--accesslog.format=json"
       - "--ping=true"
-    ports:
-      - "80:80"
-      - "8080:8080"  # Traefik dashboard
+    # Bound to loopback only: the dev stack runs plain HTTP with an insecure
+    # Traefik API, so it must not be reachable from the local network.
+    # !override replaces the base file's ports (80/443 on all interfaces)
+    # instead of merging with them. Needs Docker Compose v2.24.4 or later.
+    ports: !override
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:8080:8080"  # Traefik dashboard
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.traefik-dashboard.rule=Host(`traefik.localhost`)"
@@ -40,8 +44,6 @@ services:
   n8n:
     environment:
       - N8N_SECURE_COOKIE=false
-      # Disable external hooks in dev (bind mount causes macOS Docker -35 errors)
-      - EXTERNAL_HOOK_FILES=
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.n8n.rule=Host(`automation.localhost`)"
@@ -53,8 +55,9 @@ services:
       - "traefik.docker.network=op1-frontend"
 
   authentik-server:
+    # AUTHENTIK_BOOTSTRAP_TOKEN comes from .env via the base file
+    # (random, created by scripts/generate-secrets.sh / scripts/start.sh).
     environment:
-      - AUTHENTIK_BOOTSTRAP_TOKEN=dev-bootstrap-token
       - AUTHENTIK_HOST=http://auth.localhost
     labels:
       - "traefik.enable=true"
@@ -67,7 +70,7 @@ services:
 
   authentik-worker:
     environment:
-      - AUTHENTIK_BOOTSTRAP_TOKEN=dev-bootstrap-token
+      - AUTHENTIK_BOOTSTRAP_TOKEN=${AUTHENTIK_BOOTSTRAP_TOKEN:-}
 
   grafana:
     environment:

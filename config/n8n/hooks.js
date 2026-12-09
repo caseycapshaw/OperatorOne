@@ -5,6 +5,10 @@
 // Requires:
 //   EXTERNAL_HOOK_FILES=/home/node/.n8n/hooks.js
 //   N8N_FORWARD_AUTH_HEADER=X-authentik-email
+//
+// SECURITY: this hook trusts the header blindly. Only enable it behind the
+// authentik-auth forward-auth middleware, which overwrites the header on
+// every request (see docker-compose.prod.yml).
 
 const { dirname, resolve } = require('path');
 const Layer = require('router/lib/layer');
@@ -33,8 +37,9 @@ module.exports = {
 
 					const user = await this.dbCollections.User.findOneBy({ email });
 					if (!user) {
+						// Generic message: do not reveal whether an email has an n8n account.
 						res.statusCode = 401;
-						res.end(`User ${email} not found in n8n. Ask an admin to invite this user first.`);
+						res.end('Unauthorized. Ask an admin for access to n8n.');
 						return;
 					}
 					if (!user.role) user.role = {};

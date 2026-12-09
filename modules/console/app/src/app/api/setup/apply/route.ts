@@ -12,6 +12,7 @@ import {
   authenticateWithBootstrap,
   setAdminPassword,
   createAllProviders,
+  revokeBootstrapToken,
 } from "@/lib/authentik-client";
 import {
   isOpenBaoInitialized,
@@ -39,6 +40,7 @@ type StepName =
   | "secretsStored"
   | "envUpdated"
   | "setupComplete"
+  | "bootstrapTokenRevoked"
   | "servicesRestarted";
 
 interface StepResult {
@@ -311,6 +313,7 @@ export async function POST(request: Request) {
       }
 
       // ── Step 7: Store org identity + mark complete ────────────────
+      let setupFinalized = false;
       try {
         await storeOrgIdentity({
           orgName: body.orgName,
@@ -321,6 +324,7 @@ export async function POST(request: Request) {
 
         await clearProviderCredentials();
         await markSetupComplete("setup-wizard");
+        setupFinalized = true;
 
         sendStep({
           step: "setupComplete",
@@ -336,7 +340,32 @@ export async function POST(request: Request) {
         });
       }
 
-      // ── Step 8: Restart services ──────────────────────────────────
+      // ── Step 8: Revoke the Authentik bootstrap token ──────────────
+      // Only once setup is marked complete: until then a retry of this
+      // route still needs the token. Nothing uses it after setup.
+      if (setupFinalized) {
+        try {
+          const authentikToken = await authenticateWithBootstrap();
+          const revoked = await revokeBootstrapToken(authentikToken);
+          sendStep({
+            step: "bootstrapTokenRevoked",
+            success: revoked,
+            message: revoked
+              ? "Authentik bootstrap token revoked"
+              : "Could not revoke the Authentik bootstrap token — delete it in Authentik (Directory → Tokens)",
+          });
+        } catch (err) {
+          console.error("Bootstrap token revocation failed:", err);
+          sendStep({
+            step: "bootstrapTokenRevoked",
+            success: false,
+            message:
+              "Could not revoke the Authentik bootstrap token — delete it in Authentik (Directory → Tokens)",
+          });
+        }
+      }
+
+      // ── Step 9: Restart services ──────────────────────────────────
       try {
         const adminMcpUrl = process.env.ADMIN_MCP_URL;
         const adminMcpToken = process.env.ADMIN_MCP_TOKEN;

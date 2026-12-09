@@ -111,12 +111,11 @@ services:
       - N8N_METRICS=true
       # AI Integration
       - N8N_AI_ENABLED=true
-      # Forward auth SSO (authentik header-based login)
-      - EXTERNAL_HOOK_FILES=/home/node/.n8n/hooks.js
-      - N8N_FORWARD_AUTH_HEADER=X-authentik-email
+      # The forward-auth login hook (config/n8n/hooks.js) is enabled only in
+      # docker-compose.prod.yml, next to the authentik-auth middleware that
+      # sets the header it trusts. Never enable it without that middleware.
     volumes:
       - n8n-data:/home/node/.n8n
-      - ./config/n8n/hooks.js:/home/node/.n8n/hooks.js:ro
       - ./config/n8n/workflows:/home/node/workflows:ro
     depends_on:
       postgres:
