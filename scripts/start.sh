@@ -78,6 +78,22 @@ if [ -z "$SETUP_CODE" ]; then
   echo -e "  ${GREEN}✓${NC} Setup code generated"
 fi
 
+# ─── Step 2b: Ensure a random AUTHENTIK_BOOTSTRAP_TOKEN exists ────────
+# The setup wizard needs it, and dev mode no longer ships a fixed value.
+# Covers a .env copied from .env.example, where the value is blank.
+BOOTSTRAP_TOKEN=$(grep -E '^AUTHENTIK_BOOTSTRAP_TOKEN=' .env 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"' | tr -d "'" | sed 's/#.*//' | xargs)
+if [ -z "$BOOTSTRAP_TOKEN" ]; then
+  BOOTSTRAP_TOKEN="$(openssl rand -hex 24)"
+  if grep -qE '^AUTHENTIK_BOOTSTRAP_TOKEN=' .env; then
+    sed -i.bak "s|^AUTHENTIK_BOOTSTRAP_TOKEN=.*|AUTHENTIK_BOOTSTRAP_TOKEN=${BOOTSTRAP_TOKEN}|" .env && rm -f .env.bak
+  else
+    echo "" >> .env
+    echo "AUTHENTIK_BOOTSTRAP_TOKEN=${BOOTSTRAP_TOKEN}" >> .env
+  fi
+  echo -e "  ${GREEN}✓${NC} Authentik bootstrap token generated"
+fi
+unset BOOTSTRAP_TOKEN
+
 # ─── Step 3: Apply --domain if provided ───────────────────────────────
 if [ -n "$DOMAIN" ]; then
   # Update DOMAIN in .env

@@ -25,6 +25,7 @@ const STEP_LABELS: Record<string, string> = {
   secretsStored: "Secrets stored",
   envUpdated: "Configuration saved",
   setupComplete: "Setup finalized",
+  bootstrapTokenRevoked: "Bootstrap token revoked",
   servicesRestarted: "Services restarted",
 };
 
@@ -645,6 +646,7 @@ const STEP_ORDER: string[] = [
   "secretsStored",
   "envUpdated",
   "setupComplete",
+  "bootstrapTokenRevoked",
   "servicesRestarted",
 ];
 

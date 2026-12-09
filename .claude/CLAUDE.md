@@ -409,7 +409,7 @@ User Message → Supervisor (Operator One)
 - The dev override (`docker-compose.dev.yml`) includes the file provider (`--providers.file.directory`) and volume mount for `config/traefik/dynamic/` — required for `sso-web-chain@file` middleware to work in dev.
 
 ### Authentik (2024.12)
-- Bootstrap token for dev: `dev-bootstrap-token` (set in docker-compose.dev.yml)
+- Bootstrap token: `AUTHENTIK_BOOTSTRAP_TOKEN` from `.env` in both dev and prod (random; never hardcode it in compose files). The setup wizard revokes it when it finishes.
 - `AUTHENTIK_HOST=http://auth.localhost` is set in dev override — required for the embedded outpost to generate browser-facing redirect URLs (without it, redirects go to `0.0.0.0:9000`)
 - Embedded Outpost config: `authentik_host` must be set to the browser-facing URL (`http://auth.localhost`) via API — `authentik_host_browser` is ignored by the embedded outpost in 2024.12
 - API base: `http://auth.localhost/api/v3/`

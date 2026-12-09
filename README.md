@@ -149,7 +149,7 @@ operatorone/
 
 ### Prerequisites
 
-- Docker & Docker Compose v2
+- Docker & Docker Compose v2.24.4 or later
 - Domain with DNS control (for production)
 - Server with 4+ vCPU, 8GB+ RAM (for production)
 

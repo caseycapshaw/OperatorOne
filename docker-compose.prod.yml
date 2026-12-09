@@ -60,6 +60,13 @@ services:
       - N8N_LOG_LEVEL=info
       - N8N_DIAGNOSTICS_ENABLED=false
       - N8N_VERSION_NOTIFICATIONS_ENABLED=false
+      # Forward auth SSO (authentik header-based login). The hook trusts the
+      # X-authentik-email header, so it must only run behind the
+      # authentik-auth middleware below, which overwrites that header.
+      - EXTERNAL_HOOK_FILES=/home/node/.n8n/hooks.js
+      - N8N_FORWARD_AUTH_HEADER=X-authentik-email
+    volumes:
+      - ./config/n8n/hooks.js:/home/node/.n8n/hooks.js:ro
     labels:
       - "traefik.http.routers.n8n.middlewares=authentik-auth@file"
     deploy:

@@ -88,8 +88,6 @@ paths = [
 ]
 regexTarget = "match"
 regexes = [
-  # Hardcoded dev-only bootstrap token (not a real secret)
-  '''dev-bootstrap-token''',
   # Placeholder strings in UI components and docs (e.g. placeholder="sk-ant-...")
   '''sk-ant-\.\.\.''',
   '''sk-or-\.\.\.''',
